@@ -478,7 +478,7 @@ def main():
             st.info("✅ **Data Validation Passed**: Zero missing values detected. All trading dates verified and strictly sorted chronologically.")
         else:
             st.warning(f"⚠️ **Data Validation Passed**: {val_info.get('missing_values')} missing values were handled and removed during validation.")
-        st.dataframe(price_df.head(8), use_container_width=True)
+        st.dataframe(price_df.head(8), width="stretch")
 
         # Mathematical Formula Display
         st.markdown("### Mathematical Formula for Daily Returns")
@@ -486,7 +486,7 @@ def main():
         st.markdown("Where $\\text{Price}_t$ is the closing price on day $t$, and $\\text{Price}_{t-1}$ is the closing price on the prior trading day.")
 
         st.subheader("Calculated Daily Returns (First 8 Days)")
-        st.dataframe(returns_df.head(8).style.format("{:.4%}"), use_container_width=True)
+        st.dataframe(returns_df.head(8).style.format("{:.4%}"), width="stretch")
 
         st.subheader("Individual Asset Return & Risk Summary")
         format_dict = {
@@ -495,7 +495,7 @@ def main():
             "Annualised Return (252d)": "{:.2%}",
             "Annualised Volatility (252d)": "{:.2%}"
         }
-        st.dataframe(stats_summary.style.format(format_dict), use_container_width=True)
+        st.dataframe(stats_summary.style.format(format_dict), width="stretch")
 
         # Cumulative Price Performance Chart
         st.subheader("Normalized Asset Price Trajectory (Base = 100)")
@@ -519,12 +519,12 @@ def main():
         with col_cov:
             st.subheader("Covariance Matrix (\\(\\boldsymbol{\\Sigma}\\))")
             st.caption("Measures joint variability of daily returns. Units: (return)^2.")
-            st.dataframe(cov_matrix.style.format("{:.6f}"), use_container_width=True)
+            st.dataframe(cov_matrix.style.format("{:.6f}"), width="stretch")
 
         with col_corr:
             st.subheader("Correlation Matrix")
             st.caption("Normalized covariance between -1.0 (inverse) and +1.0 (identical movement).")
-            st.dataframe(corr_matrix.style.format("{:.3f}"), use_container_width=True)
+            st.dataframe(corr_matrix.style.format("{:.3f}"), width="stretch")
 
         st.markdown("---")
         st.subheader("Correlation Heatmap (Matplotlib)")
@@ -601,7 +601,7 @@ def main():
 
         # Normality Check of Historical Portfolio Returns
         st.markdown("---")
-        st.subheader("5. Normality Check of Historical Portfolio Returns")
+        st.subheader("Normality Check of Historical Portfolio Returns")
         st.markdown(
             "We examine whether the daily historical portfolio returns follow a Gaussian (Normal) distribution "
             "using the **Shapiro-Wilk Test** from SciPy (`scipy.stats.shapiro`)."
