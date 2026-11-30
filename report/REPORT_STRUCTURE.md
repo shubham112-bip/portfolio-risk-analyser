@@ -56,11 +56,13 @@ The primary objectives of this academic mini project are:
 ---
 
 ## 4. Dataset Specifications
-The primary default dataset is **`data/real_nse_stock_prices.csv`**, comprising authentic historical market data from the National Stock Exchange of India (NSE) via Yahoo Finance:
+The primary official dataset is **`data/real_nse_stock_prices.csv`**, comprising authentic historical market data from the National Stock Exchange of India (NSE) downloaded via `yfinance` and verified before analysis:
 - **Equities (6 Assets)**: `RELIANCE` (Energy), `HDFCBANK` (Banking), `TCS` (IT Services), `INFY` (IT Services), `ITC` (FMCG), `LT` (Infrastructure).
-- **Time Horizon**: 247 actual NSE trading sessions from `2025-11-27` through `2026-11-27` (1 full calendar year).
-- **Daily Observations**: 246 daily return observations ($T - 1$).
-- **Data Quality**: 100% complete, zero missing values, strictly sorted in ascending chronological order.
+- **Time Horizon**: 2,940 actual NSE trading sessions from `2015-01-01` through `2026-11-30` (~11.9 years of historical market regimes).
+- **Daily Observations**: 2,939 daily return observations ($T - 1$).
+- **Price Field**: Auto-adjusted Daily Close (`auto_adjust=True`), accounting for stock splits, dividends, and corporate actions.
+- **Data Quality**: 100% complete, zero missing values, strictly sorted in ascending chronological order, positive semi-definite covariance structure.
+- **Historical Backup**: The initial 247-session 1-year development dataset is preserved in `data/real_nse_stock_prices_backup.csv` (SHA-256: `805e98e1...`).
 - **Fallback / Demo Mode**: A pre-generated synthetic dataset (`sample_prices.csv`) remains available as a secondary fallback.
 
 ---
@@ -241,17 +243,21 @@ The actual portfolio volatility is strictly less than the weighted average of in
 ---
 
 ## 16. Empirical Results & Demonstration
-Using the primary dataset of 6 real NSE equities (`data/real_nse_stock_prices.csv`) with equal weights ($w_i = 16.67\%$):
-1. **Weighted Average Asset Volatility (No Covariance)**: $\approx 26.92\%$
-2. **Actual Portfolio Volatility ($\sqrt{\mathbf{w}^T \boldsymbol{\Sigma} \mathbf{w}}$)**: $\approx 17.12\%$
-3. **Diversification Risk Reduction**: $\approx 9.80\%$ reduction in annualized volatility directly attributable to non-unitary correlation ($\rho_{ij} < 1$).
-4. **Monte Carlo Simulation (10,000 runs with Cholesky)**:
-   - Mean Annual Simulated Return: $\approx -13.67\%$
-   - Probability of Any Loss ($P < 0\%$): $\approx 82.44\%$
-   - Probability of Severe Loss ($P \le -10\%$): $\approx 63.11\%$
-5. **Shapiro-Wilk Normality Test**:
-   - Test Statistic $W = 0.99478$
-   - $p\text{-value} = 0.563$ (Fail to reject $H_0$ at $\alpha = 0.05$ on daily portfolio returns).
+Using the primary official dataset of 6 real NSE equities (`data/real_nse_stock_prices.csv`, 2,940 trading sessions from 2015-01-01 to 2026-11-30) with equal weights ($w_i = 16.67\%$):
+1. **Expected Annual Return ($\mathbf{w}^T \boldsymbol{\mu} \times 252$)**: $14.43\%$
+2. **Weighted Individual Volatility ($\sum w_i \sigma_i \sqrt{252}$)**: $25.24\%$
+3. **Actual Portfolio Volatility ($\sqrt{\mathbf{w}^T \boldsymbol{\Sigma} \mathbf{w}} \times \sqrt{252}$)**: $16.31\%$
+4. **Diversification Benefit (Risk Reduction)**: $8.93$ percentage points ($25.24\% - 16.31\%$) reduction in annualized volatility directly attributable to imperfect correlation ($\rho_{ij} < 1$).
+5. **Monte Carlo Simulation (10,000 runs, 252 days, Cholesky decomposition, seed 42)**:
+   - Mean Annual Simulated Return: $15.44\%$
+   - Probability of Loss ($P < 0\%$): $21.00\%$
+   - Probability of Severe Loss ($P \le -10\%$): $7.23\%$
+   - Monte Carlo 95% Value at Risk (VaR): $-12.85\%$ (95% of simulated one-year outcomes equaled or exceeded this level)
+6. **Shapiro-Wilk Normality Test (5,000 observations)**:
+   - Test Statistic $W = 0.9212$
+   - $p\text{-value} = 1.0494 \times 10^{-36}$ (Reject $H_0$ at $\alpha = 0.05$; historical returns exhibit pronounced fat tails and kurtosis across 11+ years of market cycles).
+
+*(Note: The initial 247-session development baseline produced an Expected Return of $-14.57\%$, Volatility of $17.12\%$, and VaR of $-35.52\%$; its data is preserved in `data/real_nse_stock_prices_backup.csv` for historical reference).*
 
 ---
 

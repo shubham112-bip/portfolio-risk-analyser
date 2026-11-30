@@ -35,7 +35,7 @@ The primary dataset used by the application is:
 `data/real_nse_stock_prices.csv`
 
 ### Dataset Specifications:
-- **Source**: Yahoo Finance Historical Market Data for the National Stock Exchange of India (NSE).
+- **Source**: Yahoo Finance Historical Market Data for the National Stock Exchange of India (NSE) via `yfinance`.
 - **Stocks Included (6 Indian Equities)**:
   1. `RELIANCE` (Reliance Industries Ltd. - Energy & Conglomerate)
   2. `HDFCBANK` (HDFC Bank Ltd. - Banking & Financials)
@@ -43,10 +43,24 @@ The primary dataset used by the application is:
   4. `INFY` (Infosys Ltd. - IT Services)
   5. `ITC` (ITC Ltd. - FMCG & Consumer Goods)
   6. `LT` (Larsen & Toubro Ltd. - Infrastructure & Engineering)
-- **Date Range**: `2025-11-27` to `2026-11-27`
-- **Total Trading Days**: 247 actual NSE trading sessions.
-- **Price Field**: Daily Closing Price in INR (`Close`).
-- **Data Quality**: 100% complete, zero missing values, strictly sorted chronologically.
+- **Date Range**: `2015-01-01` to current date (`2026-11-30`).
+- **Total Trading Days**: 2,940 actual NSE trading sessions (2,939 daily return observations).
+- **Price Field**: Auto-adjusted Daily Close (`auto_adjust=True`), which accounts for all historical stock splits, dividends, and corporate actions to prevent discontinuous returns.
+- **Data Quality**: 100% complete, zero missing values, zero duplicates, strictly positive prices, and positive semi-definite covariance (Cholesky ready).
+
+### Automated Pipeline:
+To refresh or update the dataset:
+```bash
+python scripts/download_nse_data.py
+# Or incremental update:
+python scripts/download_nse_data.py --update
+```
+
+### Original Dataset Backup:
+The original 247-day dataset is preserved in:
+`data/real_nse_stock_prices_backup.csv`
+- **SHA-256**: `805e98e14d8234df847f9ba0582f456dd43207c9ee72a2b7d56823fb95715b53`
+- **Trading Sessions**: 247
 
 Raw individual OHLCV CSVs are preserved in `data/raw/`:
 - `data/raw/RELIANCE_raw_daily.csv`

@@ -31,17 +31,18 @@ Investors and finance students often mistakenly assume that portfolio risk is me
 ---
 
 ## 4. Features
-- **Real NSE Historical Market Data (Default)**: Automatically loads and validates real daily closing prices for 6 prominent NSE-listed stocks (`RELIANCE`, `HDFCBANK`, `TCS`, `INFY`, `ITC`, `LT`) over 247 actual trading days (`2025-11-27` to `2026-11-27`).
+- **Real NSE Historical Market Data (Default)**: Automatically loads and validates real daily auto-adjusted closing prices for 6 prominent NSE-listed stocks (`RELIANCE`, `HDFCBANK`, `TCS`, `INFY`, `ITC`, `LT`) covering 2,940 actual trading days (from `2015-01-01` to present).
+- **Automated Data Pipeline**: Built-in downloader (`scripts/download_nse_data.py`) fetches real market data via `yfinance`, applies auto-adjustments for corporate actions (splits and dividends), and performs automated validation.
 - **Flexible Data Input**: Primary default is real market data (`data/real_nse_stock_prices.csv`); also supports custom CSV uploads or fallback demo data.
 - **Data Validation & Integrity**: Strictly verifies chronological sorting by Date, checks that prices are strictly positive, and confirms zero missing values.
 - **Asset Range**: Supports 4 to 6 stocks or indices.
 - **Live Normalization**: Automatically normalizes user-defined portfolio weights to sum to 100%.
 - **5 Organized Tabs**:
-  1. **Data & Returns**: Raw prices, daily returns table, individual summary stats, and normalized price trajectories.
-  2. **Covariance & Correlation**: Numerical matrices and an annotated Matplotlib heatmap.
-  3. **Portfolio Mathematics**: Weight allocation, LaTeX matrix formulas, metric cards, and Shapiro-Wilk normality test with Q-Q plot.
-  4. **Monte Carlo Simulation**: 10,000+ run simulation using Cholesky decomposition, distribution histogram, loss probabilities, and 95% VaR.
-  5. **Conclusion & Diversification**: Mathematical proof of diversification with live numerical comparison ($\sum w_i \sigma_i$ vs $\sigma_p$) and viva Q&A cards.
+  1. **Overview**: Executive summary, plain-English portfolio takeaways, normalized price performance chart, and dataset metadata.
+  2. **Stock Analysis**: Individual stock returns and volatilities, risk vs. return bar chart, and calculation details.
+  3. **Correlation**: Correlation matrix, annotated heatmap, diversification insights, and covariance details.
+  4. **Risk Simulation**: 1-year Monte Carlo simulation using Cholesky decomposition, return distribution histogram, loss probabilities, Monte Carlo 95% VaR, and Shapiro-Wilk test.
+  5. **Diversification**: Numerical comparison of weighted individual volatility vs. Annual Portfolio Volatility, risk reduction metric, and viva quick reference.
 
 ---
 
@@ -52,6 +53,7 @@ Investors and finance students often mistakenly assume that portfolio risk is me
 - **Matplotlib**: Correlation heatmaps, normality Q-Q plots, and Monte Carlo histograms.
 - **SciPy (`scipy.stats`)**: Statistical distributions, probability fitting, and Shapiro-Wilk normality tests.
 - **Streamlit**: Interactive web dashboard and UI metric cards.
+- **yfinance**: Automated downloader for real NSE historical market data.
 
 ---
 
@@ -59,18 +61,22 @@ Investors and finance students often mistakenly assume that portfolio risk is me
 ```text
 mathsMiniProject/
 │
-├── app.py                     # Main Streamlit web application
-├── requirements.txt           # Python package dependencies
-├── sample_prices.csv          # Fallback synthetic demo dataset
-├── README.md                  # Comprehensive project documentation
+├── app.py                         # Main Streamlit web application
+├── requirements.txt               # Python package dependencies
+├── sample_prices.csv              # Fallback synthetic demo dataset
+├── README.md                      # Comprehensive project documentation
+│
+├── scripts/
+│   └── download_nse_data.py       # Automated real market data downloader & validator
 │
 ├── data/
-│   ├── README.md              # Dataset requirements and CSV guidelines
-│   ├── real_nse_stock_prices.csv # Primary default real NSE historical dataset (247 trading days)
-│   └── raw/                   # Individual raw OHLCV datasets for the 6 NSE stocks
+│   ├── README.md                  # Dataset requirements and CSV guidelines
+│   ├── real_nse_stock_prices.csv  # Primary default real NSE historical dataset (2015-present)
+│   ├── real_nse_stock_prices_backup.csv # Verified original dataset backup (SHA-256: 805e98e1...)
+│   └── raw/                       # Individual raw OHLCV datasets for the 6 NSE stocks
 │
 └── report/
-    └── REPORT_STRUCTURE.md    # Detailed academic project report structure
+    └── REPORT_STRUCTURE.md        # Detailed academic project report structure
 ```
 
 ---
@@ -117,7 +123,29 @@ Streamlit will automatically launch the dashboard in your default browser at `ht
 
 ---
 
-## 9. CSV Format
+## 9. Real NSE Market Data Pipeline
+To download or refresh real historical market data from the National Stock Exchange of India (NSE) via Yahoo Finance:
+
+```bash
+# Full download from 2015-01-01 to present
+python scripts/download_nse_data.py
+
+# Or incremental update (fetches newly completed trading sessions)
+python scripts/download_nse_data.py --update
+```
+
+### Data Pipeline Details:
+- **Tickers:** `RELIANCE.NS`, `HDFCBANK.NS`, `TCS.NS`, `INFY.NS`, `ITC.NS`, `LT.NS` (saved without `.NS` suffix).
+- **Date Range:** `2015-01-01` to current trading date (~2,940 trading sessions).
+- **Frequency:** Daily (`1d`).
+- **Price Field:** **Auto-adjusted Close** (`auto_adjust=True`), which accounts for stock splits, dividends, and corporate actions.
+- **Validation:** Strict verification ensuring zero missing values, zero duplicates, positive prices, finite returns, and positive semi-definite covariance (Cholesky ready).
+- **Target Location:** `data/real_nse_stock_prices.csv`.
+- **Backup Location:** `data/real_nse_stock_prices_backup.csv` (preserving original dataset with SHA-256 `805e98e14d8234df847f9ba0582f456dd43207c9ee72a2b7d56823fb95715b53`).
+
+---
+
+## 10. CSV Format
 If uploading your own dataset, format your CSV file as follows:
 - The first column must be a `Date` column (e.g. `YYYY-MM-DD`).
 - Include between **4 and 6 numeric columns** representing closing prices.
@@ -133,7 +161,7 @@ Date,Stock_A,Stock_B,Stock_C,Stock_D,Stock_E,Stock_F
 
 ---
 
-## 10. Mathematical Formulas
+## 11. Mathematical Formulas
 
 ### 1. Daily Returns
 $$\text{daily\_return}_t = \frac{\text{Price}_t - \text{Price}_{t-1}}{\text{Price}_{t-1}}$$
