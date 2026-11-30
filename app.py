@@ -164,11 +164,14 @@ def run_monte_carlo_simulation(
     weights: np.ndarray,
     num_simulations: int = 10000,
     trading_days: int = 252,
-    seed: int = 42
+    seed: int = 42,
+    batch_size: int = 50000
 ) -> np.ndarray:
     """
     One-year Monte Carlo simulation using Cholesky decomposition to preserve asset covariance.
     Generates simulated daily price paths and compounds returns over 252 trading days.
+    Processes paths in memory-safe batches (default batch_size=50,000) to support arbitrary simulation counts
+    without memory exhaustion while preserving exact mathematical parity.
     """
     np.random.seed(seed)
     n_assets = len(weights)
@@ -184,18 +187,25 @@ def run_monte_carlo_simulation(
         jitter = 1e-8 * np.eye(n_assets)
         cholesky_l = np.linalg.cholesky(cov_mat + jitter)
 
-    # Simulate random shocks: (num_simulations, trading_days, n_assets)
-    standard_normals = np.random.normal(0.0, 1.0, size=(num_simulations, trading_days, n_assets))
+    # Pre-allocate 1D output array (only ~8 MB for 1,000,000 simulations)
+    simulated_annual_returns = np.empty(num_simulations, dtype=np.float64)
 
-    # Transform independent shocks into correlated asset returns: R_t = mu + Z_t @ L.T
-    # Using einsum or matrix multiplication across days
-    correlated_returns = mu_vec + (standard_normals @ cholesky_l.T)
+    # Process in batches to ensure peak memory remains safe for large counts (e.g. 100k, 250k, 1M)
+    for start_idx in range(0, num_simulations, batch_size):
+        end_idx = min(start_idx + batch_size, num_simulations)
+        batch_n = end_idx - start_idx
 
-    # Portfolio daily returns across all simulations: (num_simulations, trading_days)
-    portfolio_daily_returns = correlated_returns @ w
+        # Standard normal random shocks for this batch: (batch_n, trading_days, n_assets)
+        standard_normals = np.random.normal(0.0, 1.0, size=(batch_n, trading_days, n_assets))
 
-    # One-year compounded portfolio return: prod(1 + r_t) - 1
-    simulated_annual_returns = np.prod(1.0 + portfolio_daily_returns, axis=1) - 1.0
+        # Transform independent shocks into correlated asset returns: R_t = mu + Z_t @ L.T
+        correlated_returns = mu_vec + (standard_normals @ cholesky_l.T)
+
+        # Portfolio daily returns across this batch: (batch_n, trading_days)
+        portfolio_daily_returns = correlated_returns @ w
+
+        # One-year compounded portfolio return: prod(1 + r_t) - 1
+        simulated_annual_returns[start_idx:end_idx] = np.prod(1.0 + portfolio_daily_returns, axis=1) - 1.0
 
     return simulated_annual_returns
 
@@ -405,12 +415,22 @@ def main():
 
     # Monte Carlo Settings in Sidebar
     st.sidebar.subheader("🎲 Monte Carlo Settings")
-    mc_simulations = st.sidebar.selectbox(
-        "Number of Simulations:",
-        [10000, 20000, 50000],
-        index=0,
-        help="Higher values yield smoother distributions at minor extra compute time."
+    mc_simulations_input = st.sidebar.number_input(
+        "Number of Monte Carlo Simulations:",
+        min_value=1000,
+        value=10000,
+        step=1000,
+        format="%d",
+        help="Enter any integer >= 1,000 (e.g. 10,000, 25,000, 50,000, 100,000, 250,000, 1,000,000)."
     )
+
+    # Validate input: ensure integer >= 1000, prevent non-positive/NaN/decimal issues
+    try:
+        mc_simulations = int(mc_simulations_input)
+        if mc_simulations < 1000:
+            mc_simulations = 1000
+    except (ValueError, TypeError):
+        mc_simulations = 10000
 
     loss_threshold_pct = st.sidebar.slider(
         "Loss Threshold (%):",
